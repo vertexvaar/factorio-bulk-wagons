@@ -333,6 +333,8 @@ function v2.check(s)
     "bunker rim blocks players, its gratings do not")
   report(surface.can_place_entity({ name = "bulk-connector-bunker", position = { xb + 3.5, -8.5 }, force = "player" }),
     "a connector fits onto the bunker rim")
+  report(surface.can_place_entity({ name = "bulk-connector-bunker", position = { X0 + 21 + 2.5, -9.5 }, force = "player" }),
+    "a connector fits onto the silo rim")
   local tall = prototypes.entity["bulk-loading-silo"]
   report(tall ~= nil, "silo prototype exists")
   report(not surface.can_place_entity({ name = "stone-furnace", position = { xb + 1.5, -11 } }), "bunker blocks buildings")

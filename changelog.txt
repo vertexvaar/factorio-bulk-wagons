@@ -1,4 +1,9 @@
 ---------------------------------------------------------------------------------------------------
+Version: 0.5.6
+Date: 2026-12-13
+  Compatibility:
+    - Space Exploration: connectors could not be built onto an unloading bunker. SE gives loaders and most containers a collision layer that keeps them out of space, so the connectors and the bunker's hidden inventory collided. All entities of this mod now opt out of that layer with se_allow_in_space; none of them can be built in space anyway, as stations need rails.
+---------------------------------------------------------------------------------------------------
 Version: 0.5.5
 Date: 2026-10-30
   Bugfixes:
