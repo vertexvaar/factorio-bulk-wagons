@@ -1206,6 +1206,7 @@ local DEFAULT_CARGO_COLOR = { 0.6, 0.58, 0.55 }
 -- shows the render turned by atan(cos 45 * tan a). The heaps are a plain animation,
 -- so the script picks the same frame, from the orientation the wagon is drawn at.
 local PROJECTION = math.sqrt(0.5)
+local HEAP_DROP = 0.55 -- as in tools/blender/build_sprites.py
 local function load_frame(wagon)
   local angle = wagon.draw_data.orientation * 2 * math.pi
   local turned = math.atan2(PROJECTION * math.sin(angle), math.cos(angle)) / (2 * math.pi)
@@ -1224,11 +1225,15 @@ local function place_cargo(record, wagon)
     record.hidden = hidden
   end
   if hidden then return end
-  -- In and near curves the wagon is drawn up to half a tile away from its position,
-  -- between its bogies, so the heap goes where the wagon is drawn (in 1/32 tiles).
+  -- The engine draws the wagon at draw_data.position, up to 0.8 tiles off its position
+  -- (north-south 0.8 tiles south, east-west and diagonal about 0.57 tiles), and the heap
+  -- sheets carry a drop of HEAP_DROP tiles on north-south frames (tools/blender/
+  -- build_sprites.py) that stood in for it. So the heap goes where the wagon is drawn,
+  -- minus that drop, in 1/32 tiles.
   local position = wagon.position
+  local drop = HEAP_DROP * math.cos(2 * math.pi * record.frame / (2 * LOAD_FRAMES)) ^ 2
   local dx = math.floor((draw.position.x - position.x) * 32 + 0.5) / 32
-  local dy = math.floor((draw.position.y - position.y) * 32 + 0.5) / 32
+  local dy = math.floor((draw.position.y - position.y - drop) * 32 + 0.5) / 32
   if record.dx ~= dx or record.dy ~= dy then
     record.render.target = { entity = wagon, offset = { dx, dy } }
     record.dx, record.dy = dx, dy

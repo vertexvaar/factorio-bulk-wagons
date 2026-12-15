@@ -2,7 +2,7 @@
 Version: 0.5.7
 Date: 2026-12-15
   Bugfixes:
-    - The cargo heap in a wagon turned at the wrong angle on diagonal track and in curves and stuck out over the wagon walls. The game picks the wagon's picture with a correction for the view angle; the heaps now use the same correction. In and near curves they also follow the spot where the wagon is drawn, which can be half a tile off its position, so they stay centred between the walls.
+    - The cargo heap in a wagon turned at the wrong angle on diagonal track and in curves and stuck out over the wagon walls. The game picks the wagon's picture with a correction for the view angle; the heaps now use the same correction. They also go to the spot where the game actually draws the wagon, which is up to 0.8 tiles off its position, so they stay between the walls on straight, curved and diagonal track.
 ---------------------------------------------------------------------------------------------------
 Version: 0.5.6
 Date: 2026-12-13
