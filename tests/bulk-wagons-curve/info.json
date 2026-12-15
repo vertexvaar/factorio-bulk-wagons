@@ -1,0 +1,9 @@
+{
+  "name": "bulk-wagons-curve",
+  "version": "0.0.1",
+  "title": "Bulk Wagons curve scene",
+  "author": "vertexvaar",
+  "factorio_version": "2.1",
+  "description": "Drives loaded bulk wagons through curves and diagonals and takes screenshots. Development only.",
+  "dependencies": ["bulk-wagons"]
+}

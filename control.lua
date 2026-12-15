@@ -1201,7 +1201,16 @@ local CARGO_COLORS = {
 }
 local DEFAULT_CARGO_COLOR = { 0.6, 0.58, 0.55 }
 
-local function load_frame(wagon) return math.floor(wagon.orientation * 2 * LOAD_FRAMES + 0.5) % LOAD_FRAMES end
+-- The engine picks the wagon's frame with apply_projection: on screen, the ground's
+-- north-south axis is shortened as seen at 45 degrees, so a wagon heading at angle a
+-- shows the render turned by atan(cos 45 * tan a). The heaps are a plain animation,
+-- so the script picks the same frame, from the orientation the wagon is drawn at.
+local PROJECTION = math.sqrt(0.5)
+local function load_frame(wagon)
+  local angle = wagon.draw_data.orientation * 2 * math.pi
+  local turned = math.atan2(PROJECTION * math.sin(angle), math.cos(angle)) / (2 * math.pi)
+  return math.floor(turned * 2 * LOAD_FRAMES + 0.5) % LOAD_FRAMES
+end
 
 -- On elevated rails the heaps follow the wagon up on their own (the render target is
 -- drawn where the wagon is), but must go to the elevated layers, else the bridge
@@ -1215,6 +1224,15 @@ local function place_cargo(record, wagon)
     record.hidden = hidden
   end
   if hidden then return end
+  -- In and near curves the wagon is drawn up to half a tile away from its position,
+  -- between its bogies, so the heap goes where the wagon is drawn (in 1/32 tiles).
+  local position = wagon.position
+  local dx = math.floor((draw.position.x - position.x) * 32 + 0.5) / 32
+  local dy = math.floor((draw.position.y - position.y) * 32 + 0.5) / 32
+  if record.dx ~= dx or record.dy ~= dy then
+    record.render.target = { entity = wagon, offset = { dx, dy } }
+    record.dx, record.dy = dx, dy
+  end
   local elevated = draw.height > 0
   if record.elevated ~= elevated then
     record.render.render_layer = elevated and "elevated-higher-object" or "cargo-hatch"
