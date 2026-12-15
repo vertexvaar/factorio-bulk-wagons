@@ -23,6 +23,8 @@ WAGON_LIFT = 0.33
 # The game projects the wagon's sprite shift with its orientation, the script-drawn
 # heaps are not projected. Measured on north-south track the heap sat 0.55 tiles
 # too high and 7 % too short in the hopper; east-west it fits.
+# (0.5.7: the real cause is draw_data.position; control.lua takes the drop back out
+# and draws the heap there. Keep HEAP_DROP and control.lua's copy of it in step.)
 HEAP_DROP = 0.55
 HEAP_STRETCH = 0.07
 # connector housing colours per belt tier, like the belts' own trim
