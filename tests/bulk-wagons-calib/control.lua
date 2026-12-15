@@ -107,6 +107,11 @@ script.on_event(defines.events.on_tick, function()
   end
   local s = storage.s
   local age = game.tick - storage.start
+  if age % 60 == 0 then
+    local w = s.wagons[1]
+    log(string.format("BULKCALIB tick %d stopped %s north %s speed %.3f wagon1 %.4f %.2f,%.2f", age, tostring(s.stopped),
+      tostring(s.north), s.train.valid and s.train.speed or -1, w.orientation, w.position.x, w.position.y))
+  end
   if age < 60 then return end
   -- drive until the first wagon has gone ~8 tiles north
   if not s.stopped then
