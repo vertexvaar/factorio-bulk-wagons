@@ -23,7 +23,7 @@ def main():
     if not os.path.exists(save):
         print(created.stdout[-3000:])
         sys.exit("map creation failed")
-    result = run.run(run.DEFAULT_EXE, "--benchmark-graphics", save, "--benchmark-ticks", "1500")
+    result = run.run(run.DEFAULT_EXE, "--benchmark-graphics", save, "--benchmark-ticks", "800")
     log_path = os.path.join(run.ENV, "write", "factorio-current.log")
     log = open(log_path, encoding="utf-8", errors="replace").read() if os.path.exists(log_path) else result.stdout
     for line in log.splitlines():

@@ -1,5 +1,6 @@
--- Stops a train of empty bulk wagons from east-west track through a curve, a diagonal
--- and a second curve onto north-south track, and draws test heaps on them, one
+-- Stops a train of empty bulk wagons from east-west track through a curve onto a
+-- diagonal, one northbound and one southbound train on north-south track, and puts a
+-- wagon that never moved beside them. Then draws test heaps on all wagons, one
 -- screenshot per wagon and placement variant (tests/curve_calib.py):
 -- 1 at the wagon position, 2 where the wagon is drawn (draw_data.position),
 -- 3 at the wagon position without the heap sheets' baked north-south drop,
@@ -57,7 +58,8 @@ local function lay_track(surface)
 end
 
 local VARIANTS = 4
-local WAGONS = 12
+local WAGONS = 8
+local DRIVE = 520 -- ticks at 0.12 tiles/tick
 local HEAP_DROP = 0.55 -- tools/blender/build_sprites.py
 local PROJECTION = math.sqrt(0.5)
 
@@ -90,12 +92,24 @@ local function setup()
     wagons[i] = surface.create_entity({ name = "bulk-wagon", force = "player", direction = defines.direction.east, raise_built = true, position = { -50 - 7 * i, 1 } })
   end
   loco.train.manual_mode = true
-  -- a wagon that never moved, on its own north-south track (its draw offset is zero)
-  for y = 21, 61, 2 do
-    surface.create_entity({ name = "straight-rail", position = { 41, y }, direction = defines.direction.north, force = "player" })
+  local trains = { loco.train }
+  -- north-south: x = 81 northbound, x = 91 southbound, x = 101 a wagon that never moves
+  for _, x in pairs({ 81, 91, 101 }) do
+    for y = -101, 101, 2 do
+      surface.create_entity({ name = "straight-rail", position = { x, y }, direction = defines.direction.north, force = "player" })
+    end
   end
-  wagons[#wagons + 1] = surface.create_entity({ name = "bulk-wagon", force = "player", direction = defines.direction.north, raise_built = true, position = { 41, 41 } })
-  storage.s = { loco = loco, wagons = wagons, train = loco.train, renders = {} }
+  for _, run in pairs({ { 81, 1, defines.direction.north }, { 91, -1, defines.direction.south } }) do
+    local x, sign, dir = run[1], run[2], run[3]
+    local front = surface.create_entity({ name = "locomotive", force = "player", direction = dir, position = { x, sign * 70 } })
+    for i = 1, 2 do
+      wagons[#wagons + 1] = surface.create_entity({ name = "bulk-wagon", force = "player", direction = dir, raise_built = true, position = { x, sign * (70 + 7 * i) } })
+    end
+    front.train.manual_mode = true
+    trains[#trains + 1] = front.train
+  end
+  wagons[#wagons + 1] = surface.create_entity({ name = "bulk-wagon", force = "player", direction = defines.direction.north, raise_built = true, position = { 101, 41 } })
+  storage.s = { loco = loco, wagons = wagons, trains = trains, renders = {} }
 end
 
 
@@ -107,22 +121,17 @@ script.on_event(defines.events.on_tick, function()
   end
   local s = storage.s
   local age = game.tick - storage.start
-  if age % 60 == 0 then
-    local w = s.wagons[1]
-    log(string.format("BULKCALIB tick %d stopped %s north %s speed %.3f wagon1 %.4f %.2f,%.2f", age, tostring(s.stopped),
-      tostring(s.north), s.train.valid and s.train.speed or -1, w.orientation, w.position.x, w.position.y))
-  end
   if age < 60 then return end
-  -- drive until the first wagon has gone ~8 tiles north
-  if not s.stopped then
-    if s.wagons[1].orientation == 0 then s.north = (s.north or 0) + 1 end
-    if (s.north or 0) < 66 and age < 1250 then
-      s.train.speed = 0.12
-      return
+  if age < 60 + DRIVE then
+    for _, t in pairs(s.trains) do
+      if t.valid then t.speed = 0.12 end
     end
-    s.stopped = age
+    return
   end
-  s.train.speed = 0
+  for _, t in pairs(s.trains) do
+    if t.valid then t.speed = 0 end
+  end
+  s.stopped = s.stopped or age
   local step = age - s.stopped - 30
   if step < 0 then return end
   local v = math.floor(step / 3) + 1
