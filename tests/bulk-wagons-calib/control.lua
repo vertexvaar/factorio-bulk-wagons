@@ -1,6 +1,9 @@
--- Stops a train of empty bulk wagons across a curve and draws test heaps on them with
--- the render target offset set to FACTORS[v] * (draw_data.position - position), one
--- screenshot per wagon and factor (tests/curve_calib.py).
+-- Stops a train of empty bulk wagons from east-west track through a curve, a diagonal
+-- and a second curve onto north-south track, and draws test heaps on them, one
+-- screenshot per wagon and placement variant (tests/curve_calib.py):
+-- 1 at the wagon position, 2 where the wagon is drawn (draw_data.position),
+-- 3 at the wagon position without the heap sheets' baked north-south drop,
+-- 4 where the wagon is drawn, without that drop.
 
 local HEADINGS = { { 4, 14 }, { 2, 14 }, { 0, 12 } } -- direction (16ths), straight rails after it
 
@@ -53,8 +56,9 @@ local function lay_track(surface)
   end
 end
 
-local FACTORS = { 0, 0.25, 0.5, 0.75, 1 }
-local WAGONS = 8
+local VARIANTS = 4
+local WAGONS = 12
+local HEAP_DROP = 0.55 -- tools/blender/build_sprites.py
 local PROJECTION = math.sqrt(0.5)
 
 local function frame_of(wagon)
@@ -68,16 +72,16 @@ local function setup()
   surface.always_day = true
   surface.request_to_generate_chunks({ 0, 0 }, 5)
   surface.force_generate_chunk_requests()
-  for _, e in pairs(surface.find_entities_filtered({ area = { { -120, -120 }, { 120, 120 } } })) do
+  for _, e in pairs(surface.find_entities_filtered({ area = { { -150, -120 }, { 120, 120 } } })) do
     if e.type ~= "character" then e.destroy() end
   end
   local tiles = {}
-  for x = -120, 120 do
+  for x = -150, 120 do
     for y = -120, 120 do tiles[#tiles + 1] = { name = "concrete", position = { x, y } } end
   end
   surface.set_tiles(tiles)
   lay_track(surface)
-  for x = -93, -121, -2 do
+  for x = -93, -141, -2 do
     surface.create_entity({ name = "straight-rail", position = { x, 1 }, direction = defines.direction.east, force = "player" })
   end
   local loco = surface.create_entity({ name = "locomotive", force = "player", direction = defines.direction.east, position = { -50, 1 } })
@@ -86,10 +90,14 @@ local function setup()
     wagons[i] = surface.create_entity({ name = "bulk-wagon", force = "player", direction = defines.direction.east, raise_built = true, position = { -50 - 7 * i, 1 } })
   end
   loco.train.manual_mode = true
+  -- a wagon that never moved, on its own north-south track (its draw offset is zero)
+  for y = 21, 61, 2 do
+    surface.create_entity({ name = "straight-rail", position = { 41, y }, direction = defines.direction.north, force = "player" })
+  end
+  wagons[#wagons + 1] = surface.create_entity({ name = "bulk-wagon", force = "player", direction = defines.direction.north, raise_built = true, position = { 41, 41 } })
   storage.s = { loco = loco, wagons = wagons, train = loco.train, renders = {} }
 end
 
-local DRIVE = 520 -- ticks at 0.12 tiles/tick: the first wagons reach the diagonal, the last stand before the curve
 
 script.on_event(defines.events.on_tick, function()
   if not storage.s then
@@ -100,15 +108,20 @@ script.on_event(defines.events.on_tick, function()
   local s = storage.s
   local age = game.tick - storage.start
   if age < 60 then return end
-  if age < 60 + DRIVE then
-    s.train.speed = 0.12
-    return
+  -- drive until the first wagon has gone ~8 tiles north
+  if not s.stopped then
+    if s.wagons[1].orientation == 0 then s.north = (s.north or 0) + 1 end
+    if (s.north or 0) < 66 and age < 1250 then
+      s.train.speed = 0.12
+      return
+    end
+    s.stopped = age
   end
   s.train.speed = 0
-  local step = age - (60 + DRIVE) - 30
+  local step = age - s.stopped - 30
   if step < 0 then return end
   local v = math.floor(step / 3) + 1
-  if v > #FACTORS or step % 3 ~= 0 then return end
+  if v > VARIANTS or step % 3 ~= 0 then return end
   for _, r in pairs(s.renders) do
     if r.valid then r.destroy() end
   end
@@ -119,14 +132,17 @@ script.on_event(defines.events.on_tick, function()
     if v == 1 then
       log(string.format("BULKCALIB wagon %d orientation %.4f draw %.4f offset %.3f,%.3f", i, w.orientation, d.orientation, dx, dy))
     end
-    local f = FACTORS[v]
+    local frame = frame_of(w)
+    local ox, oy = 0, 0
+    if v == 2 or v == 4 then ox, oy = dx, dy end
+    if v >= 3 then oy = oy - HEAP_DROP * math.cos(2 * math.pi * frame / 256) ^ 2 end
     s.renders[i] = rendering.draw_animation({
       animation = "bulk-wagon-load-4",
       surface = w.surface,
-      target = { entity = w, offset = { f * dx, f * dy } },
+      target = { entity = w, offset = { ox, oy } },
       render_layer = "cargo-hatch",
       animation_speed = 0,
-      animation_offset = frame_of(w),
+      animation_offset = frame,
       tint = { 0.55, 0.62, 0.75 },
     })
   end
