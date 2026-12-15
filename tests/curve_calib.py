@@ -33,7 +33,7 @@ def main():
     if not os.path.isdir(shots):
         print(result.stdout[-3000:])
         sys.exit("no screenshots taken")
-    size = 512
+    size = 640
     rows = sorted({int(n.split("-")[0][1:]) for n in os.listdir(shots)})
     grid = Image.new("RGB", (size * len(FACTORS), size * len(rows)), "white")
     pen = ImageDraw.Draw(grid)

@@ -134,8 +134,8 @@ script.on_event(defines.events.on_tick, function()
     game.take_screenshot({
       surface = w.surface,
       position = w.position,
-      resolution = { 512, 512 },
-      zoom = 3,
+      resolution = { 640, 640 },
+      zoom = 2,
       path = string.format("bulk-calib/w%d-f%d.png", i, v),
       show_entity_info = false,
       daytime = 0,
