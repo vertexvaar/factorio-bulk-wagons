@@ -1224,6 +1224,15 @@ local function place_cargo(record, wagon)
     record.hidden = hidden
   end
   if hidden then return end
+  -- In and near curves the wagon is drawn up to half a tile away from its position,
+  -- between its bogies, so the heap goes where the wagon is drawn (in 1/32 tiles).
+  local position = wagon.position
+  local dx = math.floor((draw.position.x - position.x) * 32 + 0.5) / 32
+  local dy = math.floor((draw.position.y - position.y) * 32 + 0.5) / 32
+  if record.dx ~= dx or record.dy ~= dy then
+    record.render.target = { entity = wagon, offset = { dx, dy } }
+    record.dx, record.dy = dx, dy
+  end
   local elevated = draw.height > 0
   if record.elevated ~= elevated then
     record.render.render_layer = elevated and "elevated-higher-object" or "cargo-hatch"
